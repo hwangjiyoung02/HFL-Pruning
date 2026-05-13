@@ -60,8 +60,8 @@ def main():
 
         rhos, bws = full_optimal(devs, args.T_th, wp['B'])
         results['freq_ghz'].append(fg)
-        results['bw'].append(float(bws[0]))
-        results['rho'].append(float(rhos[0]))
+        results['bw'].append([float(v) for v in bws])
+        results['rho'].append([float(v) for v in rhos])
 
     # save
     with open(args.save_json, 'w') as f:
@@ -70,33 +70,32 @@ def main():
 
     # ---- plot ----
     plt.rcParams.update({'font.size': 12, 'lines.linewidth': 2})
-    fig, ax = plt.subplots(figsize=(7, 5))
+    fig, axes = plt.subplots(2, 1, figsize=(8, 7), sharex=True)
 
     x = np.arange(len(freq_ghz))
-    w = 0.32
-    bars1 = ax.bar(x - w / 2, results['bw'], w,
-                   label='Bandwidth Fraction', color='#1f77b4', alpha=0.85)
-    bars2 = ax.bar(x + w / 2, results['rho'], w,
-                   label='Pruning Ratio', color='#ff7f0e', alpha=0.85)
+    width = 0.14
+    offsets = (np.arange(5) - 2) * width
+    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
+    bw_values = np.array(results['bw'])
+    rho_values = np.array(results['rho'])
 
-    for b in bars1:
-        h = b.get_height()
-        if h > 0.005:
-            ax.text(b.get_x() + b.get_width() / 2, h + 0.01,
-                    f'{h:.2f}', ha='center', va='bottom', fontsize=9)
-    for b in bars2:
-        h = b.get_height()
-        if h > 0.005:
-            ax.text(b.get_x() + b.get_width() / 2, h + 0.01,
-                    f'{h:.2f}', ha='center', va='bottom', fontsize=9)
+    for dev in range(5):
+        axes[0].bar(x + offsets[dev], bw_values[:, dev], width,
+                    label=f'Device {dev}', color=colors[dev], alpha=0.85)
+        axes[1].bar(x + offsets[dev], rho_values[:, dev], width,
+                    label=f'Device {dev}', color=colors[dev], alpha=0.85)
 
-    ax.set_xlabel('Computation Frequency (GHz)')
-    ax.set_ylabel('Bandwidth and Pruning Ratio Allocation')
-    ax.set_xticks(x)
-    ax.set_xticklabels([f'{v}' for v in freq_ghz])
-    ax.set_ylim(0, 1.0)
-    ax.legend()
-    ax.grid(True, alpha=0.3, axis='y')
+    axes[0].set_ylabel('Bandwidth Fraction')
+    axes[1].set_ylabel('Pruning Ratio')
+    axes[1].set_xlabel('Device 0 Computation Frequency (GHz)')
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels([f'{v}' for v in freq_ghz])
+
+    for ax in axes:
+        ax.set_ylim(0, 1.0)
+        ax.grid(True, alpha=0.3, axis='y')
+        ax.legend(ncol=5, fontsize=9, loc='upper center')
+
     plt.tight_layout()
 
     out = os.path.join(args.outdir, 'fig6_pruning_bw_compute.png')

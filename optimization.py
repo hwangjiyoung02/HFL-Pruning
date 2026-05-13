@@ -25,7 +25,7 @@ def optimal_bandwidth(devs, T_th, B):
     """
     Solve eq (34) via KKT.
     Paper eq (34):  b*_n = alpha_n * (1 + sum(c_n)) / sum(alpha_n) - c_n
-    where  alpha_n = sqrt((V1*V4 + V2*V3) * L_n)
+    where  alpha_n = sqrt((V1*V4 + V2*V3) * L_n) / (V3 * L_n)
            c_n     = V4 / (V3 * L_n)
     and lambda* is eliminated by the sum constraint sum(b_n)=1.
     Returns: ndarray of bandwidth fractions summing to 1.
@@ -41,9 +41,11 @@ def optimal_bandwidth(devs, T_th, B):
         V4 = d['q'] * d['W_fully'] # FC upload bits
         L  = d['L']                 # B * log2(1 + SNR)
 
-        # Paper eq (34): b*_n = sqrt((V1*V4+V2*V3)*L_n/lambda*) - V4/(V3*L_n)
-        # High compute (small V3) → large c → less bw (higher f → less bandwidth, Remark 2 + Fig 6)
-        alphas[i] = np.sqrt(max((V1 * V4 + V2 * V3) * L, 1e-30))
+        # Paper eq (34): b*_n = sqrt((V1*V4+V2*V3)*L_n/lambda*)/(V3*L_n) - V4/(V3*L_n)
+        alphas[i] = (
+            np.sqrt(max((V1 * V4 + V2 * V3) * L, 1e-30))
+            / max(V3 * L, 1e-30)
+        )
         cs[i]     = V4 / max(V3 * L, 1e-30)
 
     S_alpha = np.sum(alphas)

@@ -9,6 +9,7 @@ Usage:
   python scripts/plot_fig4.py --results results/ --outdir figures/
 """
 import argparse
+import glob
 import json
 import os
 import numpy as np
@@ -26,10 +27,17 @@ SCHEMES = [
 
 
 def load(resdir, tag):
-    path = os.path.join(resdir, f'{tag}.json')
-    if not os.path.exists(path):
-        print(f'  WARNING: {path} not found — skipping')
+    # exact match first, then latest timestamped version
+    exact = os.path.join(resdir, f'{tag}.json')
+    if os.path.exists(exact):
+        with open(exact) as f:
+            return json.load(f)
+    matches = sorted(glob.glob(os.path.join(resdir, f'{tag}_*.json')))
+    if not matches:
+        print(f'  WARNING: {tag}.json not found — skipping')
         return None
+    path = matches[-1]  # latest by name (YYYYMMDD_HHMMSS sorts correctly)
+    print(f'  Loading {os.path.basename(path)}')
     with open(path) as f:
         return json.load(f)
 

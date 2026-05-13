@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime
 
 from datasets import generate_dataset, partition_iid, partition_noniid
 from hfl import train_hfl, train_non_hierarchy
@@ -62,8 +63,9 @@ def main():
     os.makedirs(args.outdir, exist_ok=True)
 
     # ---- tag for output file ----
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     if args.tag is None:
-        args.tag = f'{args.scheme}_{args.dataset}_rho{args.rho}'
+        args.tag = f'{args.scheme}_{timestamp}'
 
     print(f'=== Experiment: {args.tag} ===')
     print(f'    scheme={args.scheme}  dataset={args.dataset}  '
